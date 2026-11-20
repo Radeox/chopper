@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 from app.config import Settings
 from app.main import create_app
+from tests.conftest import AUTH_HEADER, TEST_AUTH_PASSWORD, TEST_AUTH_USERNAME
 
 
 def _make_client(tmp_path, **overrides) -> tuple[TestClient, Settings]:
@@ -21,7 +22,9 @@ def _make_client(tmp_path, **overrides) -> tuple[TestClient, Settings]:
     params.update(overrides)
     settings = Settings(**params)
     app = create_app(settings)
-    return TestClient(app), settings
+    client = TestClient(app)
+    client.headers.update(AUTH_HEADER)
+    return client, settings
 
 
 def test_upload_markdown_spec_creates_files_and_returns_metadata(tmp_path):
@@ -145,6 +148,10 @@ def test_nonexistent_and_malformed_spec_ids_return_404(tmp_path):
     invalid_ids = [missing_uuid, "not-a-valid-uuid", "..%2F..%2Fetc%2Fpasswd"]
 
     with client:
+        client.post(
+            "/login",
+            data={"username": TEST_AUTH_USERNAME, "password": TEST_AUTH_PASSWORD},
+        )
         for bad_id in invalid_ids:
             assert client.get(f"/api/specs/{bad_id}/raw").status_code == 404
             assert (

@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 from app.cleanup import purge_expired_specs
 from app.config import Settings
 from app.main import create_app
+from tests.conftest import AUTH_HEADER, TEST_AUTH_PASSWORD, TEST_AUTH_USERNAME
 
 
 def _expire_spec_on_disk(storage_path, spec_id: str) -> None:
@@ -29,6 +30,11 @@ def test_expired_spec_returns_404_and_deletes_files_on_access(tmp_path, endpoint
     app = create_app(settings)
 
     with TestClient(app) as client:
+        client.headers.update(AUTH_HEADER)
+        client.post(
+            "/login",
+            data={"username": TEST_AUTH_USERNAME, "password": TEST_AUTH_PASSWORD},
+        )
         upload = client.post(
             "/api/specs",
             files={"file": ("expiring.md", b"# Bye soon\n", "text/markdown")},
@@ -63,6 +69,7 @@ def test_cleanup_sweep_removes_expired_and_keeps_active_specs(tmp_path):
     app = create_app(settings)
 
     with TestClient(app) as client:
+        client.headers.update(AUTH_HEADER)
         assert app.state.cleanup_task is not None
         assert not app.state.cleanup_task.done()
 

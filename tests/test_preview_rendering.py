@@ -4,6 +4,7 @@ from fastapi.testclient import TestClient
 
 from app.config import Settings
 from app.main import create_app
+from tests.conftest import AUTH_HEADER, TEST_AUTH_PASSWORD, TEST_AUTH_USERNAME
 
 
 def _make_client(tmp_path) -> TestClient:
@@ -12,7 +13,13 @@ def _make_client(tmp_path) -> TestClient:
         spec_ttl_seconds=3600,
         storage_dir=str(tmp_path / "specs"),
     )
-    return TestClient(create_app(settings))
+    client = TestClient(create_app(settings))
+    client.headers.update(AUTH_HEADER)
+    client.post(
+        "/login",
+        data={"username": TEST_AUTH_USERNAME, "password": TEST_AUTH_PASSWORD},
+    )
+    return client
 
 
 def test_preview_renders_gfm_mermaid_alerts_and_mobile_styles(tmp_path):
