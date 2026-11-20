@@ -1,15 +1,17 @@
 ---
 id: SPEC-002
 title: "Gruvbox Theme Switcher, Compact Mobile Topbar, and YAML Frontmatter Rendering"
-status: approved
+status: completed
 depends_on:
   - SPEC-001
 supersedes: null
 refs: []
 created_at: 2026-11-20
-completed_at: null
-test_files: []
+completed_at: 2026-11-20
+test_files:
+  - tests/test_theme_and_frontmatter.py
 ---
+
 
 
 # SPEC-002: Gruvbox Theme Switcher, Compact Mobile Topbar, and YAML Frontmatter Rendering

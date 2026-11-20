@@ -1,10 +1,17 @@
 """GitHub-Flavored Markdown renderer with Mermaid support, alerts, and XSS sanitization."""
 
 import re
+from typing import Any
 
 import nh3
+import yaml
 from markdown_it import MarkdownIt
 from mdit_py_plugins.tasklists import tasklists_plugin
+
+_FRONTMATTER_RE = re.compile(
+    r"\A---[ \t]*\r?\n(.*?)\r?\n---[ \t]*(?:\r?\n|$)",
+    re.DOTALL,
+)
 
 _MD = (
     MarkdownIt("commonmark", {"html": True, "linkify": True, "typographer": False})
@@ -100,6 +107,23 @@ def _replace_alert(match: re.Match[str]) -> str:
         f"{body_html}{rest}"
         f"</div>"
     )
+
+
+def extract_frontmatter(markdown_text: str) -> tuple[dict[str, Any] | None, str]:
+    """Extract leading YAML frontmatter mapping if present, returning (metadata, body)."""
+    match = _FRONTMATTER_RE.match(markdown_text)
+    if match is None:
+        return None, markdown_text
+
+    try:
+        parsed = yaml.safe_load(match.group(1))
+    except yaml.YAMLError:
+        return None, markdown_text
+
+    if not isinstance(parsed, dict) or not parsed:
+        return None, markdown_text
+
+    return parsed, markdown_text[match.end() :]
 
 
 def render_markdown(markdown_text: str) -> str:

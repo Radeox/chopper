@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException, Request, status
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
-from app.renderer import render_markdown
+from app.renderer import extract_frontmatter, render_markdown
 from app.storage import SpecStorage
 
 router = APIRouter(tags=["web"])
@@ -24,7 +24,8 @@ async def preview_spec(spec_id: str, request: Request) -> HTMLResponse:
         )
 
     meta, markdown_text = result
-    rendered_html = render_markdown(markdown_text)
+    frontmatter, body_markdown = extract_frontmatter(markdown_text)
+    rendered_html = render_markdown(body_markdown)
 
     return _TEMPLATES.TemplateResponse(
         request=request,
@@ -33,6 +34,7 @@ async def preview_spec(spec_id: str, request: Request) -> HTMLResponse:
             "filename": meta.filename,
             "expires_at": meta.expires_at.strftime("%Y-%m-%d %H:%M UTC"),
             "raw_url": f"/api/specs/{meta.id}/raw",
+            "frontmatter": frontmatter,
             "rendered_html": rendered_html,
         },
     )
