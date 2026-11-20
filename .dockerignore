@@ -1,0 +1,9 @@
+.git
+.venv
+__pycache__
+.pytest_cache
+.sdd_test_checkpoint.json
+.env
+data
+tests
+specs

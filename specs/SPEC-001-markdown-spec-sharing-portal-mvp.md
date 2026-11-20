@@ -1,14 +1,20 @@
 ---
 id: SPEC-001
 title: "Markdown Spec Sharing Portal MVP"
-status: approved
+status: completed
 depends_on: []
 supersedes: null
 refs: []
 created_at: 2026-11-20
-completed_at: null
-test_files: []
+completed_at: 2026-11-20
+test_files:
+  - tests/test_config_and_health.py
+  - tests/test_docker_setup.py
+  - tests/test_preview_rendering.py
+  - tests/test_ttl_cleanup.py
+  - tests/test_upload_and_raw.py
 ---
+
 
 
 # SPEC-001: Markdown Spec Sharing Portal MVP

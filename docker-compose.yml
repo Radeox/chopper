@@ -1,0 +1,16 @@
+services:
+  chopper:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      STORAGE_DIR: /data/specs
+    volumes:
+      - chopper_data:/data/specs
+    restart: unless-stopped
+
+volumes:
+  chopper_data:
