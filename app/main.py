@@ -1,18 +1,24 @@
 """FastAPI application factory and entrypoint."""
 
 import asyncio
+from collections.abc import Callable
 from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
 
+from app.auth import LoginRateLimiter
 from app.cleanup import periodic_cleanup_loop
 from app.config import Settings
 from app.routes.api import router as api_router
+from app.routes.auth import router as auth_router
 from app.routes.web import router as web_router
 from app.storage import SpecStorage
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    clock: Callable[[], float] | None = None,
+) -> FastAPI:
     app_settings = settings or Settings()
     storage = SpecStorage(
         storage_dir=app_settings.storage_path,
@@ -37,10 +43,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         title="Chopper",
         description="Self-hosted Markdown spec sharing portal",
         lifespan=lifespan,
+        docs_url="/docs" if app_settings.enable_docs else None,
+        redoc_url="/redoc" if app_settings.enable_docs else None,
+        openapi_url="/openapi.json" if app_settings.enable_docs else None,
     )
     app.state.settings = app_settings
     app.state.storage = storage
     app.state.cleanup_task = None
+    app.state.login_rate_limiter = LoginRateLimiter(
+        max_attempts=app_settings.login_rate_limit_max_attempts,
+        window_seconds=app_settings.login_rate_limit_window_seconds,
+        clock=clock,
+    )
+    app.include_router(auth_router)
     app.include_router(api_router)
     app.include_router(web_router)
 
@@ -51,4 +66,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     return app
 
 
-app = create_app()
+_DEFAULT_APP: FastAPI | None = None
+
+
+def __getattr__(name: str):
+    global _DEFAULT_APP
+    if name == "app":
+        if _DEFAULT_APP is None:
+            _DEFAULT_APP = create_app()
+        return _DEFAULT_APP
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

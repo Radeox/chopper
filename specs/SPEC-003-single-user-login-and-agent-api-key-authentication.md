@@ -1,16 +1,21 @@
 ---
 id: SPEC-003
 title: "Single-User Login and Agent API Key Authentication"
-status: approved
+status: completed
 depends_on:
   - SPEC-001
   - SPEC-002
 supersedes: null
 refs: []
 created_at: 2026-11-20
-completed_at: null
-test_files: []
+completed_at: 2026-11-20
+test_files:
+  - tests/test_auth_api_key.py
+  - tests/test_auth_config_and_docs.py
+  - tests/test_auth_login_and_sessions.py
+  - tests/test_auth_rate_limit.py
 ---
+
 
 
 # SPEC-003: Single-User Login and Agent API Key Authentication

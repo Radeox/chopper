@@ -1,7 +1,8 @@
 """API endpoints for uploading, updating, and retrieving raw Markdown specs."""
 
-from fastapi import APIRouter, File, HTTPException, Request, Response, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Request, Response, UploadFile, status
 
+from app.auth import require_agent_api_key, require_session_or_api_key
 from app.config import Settings
 from app.schemas import SpecResponse
 from app.storage import SpecStorage
@@ -31,7 +32,12 @@ async def _read_and_validate_upload(file: UploadFile, max_bytes: int) -> bytes:
     return content
 
 
-@router.post("", status_code=status.HTTP_201_CREATED, response_model=SpecResponse)
+@router.post(
+    "",
+    status_code=status.HTTP_201_CREATED,
+    response_model=SpecResponse,
+    dependencies=[Depends(require_agent_api_key)],
+)
 async def upload_spec(request: Request, file: UploadFile = File(...)) -> SpecResponse:
     settings: Settings = request.app.state.settings
     storage: SpecStorage = request.app.state.storage
@@ -40,7 +46,11 @@ async def upload_spec(request: Request, file: UploadFile = File(...)) -> SpecRes
     return SpecResponse.from_metadata(meta, base_url=settings.base_url)
 
 
-@router.put("/{spec_id}", response_model=SpecResponse)
+@router.put(
+    "/{spec_id}",
+    response_model=SpecResponse,
+    dependencies=[Depends(require_agent_api_key)],
+)
 async def update_spec(
     spec_id: str,
     request: Request,
@@ -58,7 +68,7 @@ async def update_spec(
     return SpecResponse.from_metadata(meta, base_url=settings.base_url)
 
 
-@router.get("/{spec_id}/raw")
+@router.get("/{spec_id}/raw", dependencies=[Depends(require_session_or_api_key)])
 async def get_raw_spec(spec_id: str, request: Request) -> Response:
     storage: SpecStorage = request.app.state.storage
     result = storage.get_raw_bytes(spec_id)

@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign in — Chopper</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('chopper-theme');
+        if (saved === 'dark' || saved === 'light') {
+          document.documentElement.dataset.theme = saved;
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    :root {
+      --bg: #fbf1c7;
+      --bg-subtle: #f2e5bc;
+      --border: #d5c4a1;
+      --fg: #3c3836;
+      --fg-muted: #665c54;
+      --accent-yellow: #b57614;
+      --link: #076678;
+      --accent-red: #9d0006;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #282828;
+        --bg-subtle: #32302f;
+        --border: #504945;
+        --fg: #ebdbb2;
+        --fg-muted: #a89984;
+        --accent-yellow: #fabd2f;
+        --link: #83a598;
+        --accent-red: #fb4934;
+      }
+    }
+
+    :root[data-theme="light"] {
+      --bg: #fbf1c7;
+      --bg-subtle: #f2e5bc;
+      --border: #d5c4a1;
+      --fg: #3c3836;
+      --fg-muted: #665c54;
+      --accent-yellow: #b57614;
+      --link: #076678;
+      --accent-red: #9d0006;
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #282828;
+      --bg-subtle: #32302f;
+      --border: #504945;
+      --fg: #ebdbb2;
+      --fg-muted: #a89984;
+      --accent-yellow: #fabd2f;
+      --link: #83a598;
+      --accent-red: #fb4934;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 380px;
+      padding: 1.75rem 1.5rem;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    h1 {
+      margin: 0 0 0.25rem;
+      font-size: 1.35rem;
+      color: var(--accent-yellow);
+    }
+
+    .subtitle {
+      margin: 0 0 1.25rem;
+      font-size: 0.9rem;
+      color: var(--fg-muted);
+    }
+
+    .error {
+      margin: 0 0 1rem;
+      padding: 0.6rem 0.75rem;
+      border-left: 3px solid var(--accent-red);
+      background: var(--bg);
+      color: var(--accent-red);
+      border-radius: 4px;
+      font-size: 0.9rem;
+    }
+
+    .field {
+      margin-bottom: 1rem;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 0.35rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--fg-muted);
+    }
+
+    input[type="text"],
+    input[type="password"] {
+      width: 100%;
+      padding: 0.6rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+      color: var(--fg);
+      font-size: 1rem;
+    }
+
+    input:focus {
+      outline: 2px solid var(--link);
+      outline-offset: 1px;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 0.65rem 1rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--accent-yellow);
+      color: var(--bg);
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn:hover {
+      opacity: 0.92;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>Chopper</h1>
+    {% if authenticated %}
+      <p class="subtitle">Signed in as <strong>{{ username }}</strong>. Open a spec link to view it.</p>
+      <form method="post" action="/logout">
+        <button class="btn" type="submit">Log out</button>
+      </form>
+    {% else %}
+      <p class="subtitle">Sign in to view specs</p>
+      {% if error %}
+        <div class="error" role="alert">{{ error }}</div>
+      {% endif %}
+      <form method="post" action="/login">
+        <input type="hidden" name="next" value="{{ next_url }}">
+        <div class="field">
+          <label for="username">Username</label>
+          <input id="username" name="username" type="text" value="{{ username }}" autocomplete="username" required autofocus>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+        </div>
+        <button class="btn" type="submit">Sign in</button>
+      </form>
+    {% endif %}
+  </main>
+</body>
+</html>
