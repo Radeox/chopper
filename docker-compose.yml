@@ -2,7 +2,7 @@ services:
   chopper:
     build: .
     ports:
-      - "8000:8000"
+      - "9000:8000"
     env_file:
       - path: .env
         required: false
