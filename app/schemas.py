@@ -11,6 +11,7 @@ class SpecMetadata(BaseModel):
     created_at: datetime
     updated_at: datetime
     expires_at: datetime
+    telegram_message_id: int | None = None
 
 
 class SpecResponse(BaseModel):

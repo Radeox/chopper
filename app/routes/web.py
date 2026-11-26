@@ -11,6 +11,7 @@ from app.auth import is_valid_session
 from app.config import Settings
 from app.renderer import extract_frontmatter, render_markdown
 from app.storage import SpecStorage
+from app.telegram import TelegramNotifier
 
 router = APIRouter(tags=["web"])
 _TEMPLATES = Jinja2Templates(directory=str(Path(__file__).resolve().parent.parent / "templates"))
@@ -27,8 +28,11 @@ async def preview_spec(spec_id: str, request: Request) -> Response:
         )
 
     storage: SpecStorage = request.app.state.storage
-    result = storage.get_spec(spec_id)
+    telegram_notifier: TelegramNotifier = request.app.state.telegram_notifier
+    result, expired_message_id = storage.get_spec_with_expired(spec_id)
     if result is None:
+        if expired_message_id is not None and telegram_notifier.enabled:
+            await telegram_notifier.delete_message(expired_message_id)
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Spec not found.",

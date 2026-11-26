@@ -14,12 +14,12 @@ dependencies = [
     "nh3>=0.2.18",
     "jinja2>=3.1.4",
     "pyyaml>=6.0.2",
+    "httpx>=0.27.0",
 ]
 
 [dependency-groups]
 dev = [
     "pytest>=8.3.0",
-    "httpx>=0.27.0",
 ]
 
 [tool.pytest.ini_options]

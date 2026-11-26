@@ -1,16 +1,20 @@
 ---
 id: SPEC-004
 title: "Telegram Upload Notifications and Automatic Message Cleanup"
-status: approved
+status: completed
 depends_on:
   - SPEC-001
   - SPEC-002
 supersedes: null
 refs: []
 created_at: 2026-11-26
-completed_at: null
-test_files: []
+completed_at: 2026-11-26
+test_files:
+  - tests/test_telegram_cleanup.py
+  - tests/test_telegram_config_and_formatting.py
+  - tests/test_telegram_notifications.py
 ---
+
 
 
 # SPEC-004: Telegram Upload Notifications and Automatic Message Cleanup

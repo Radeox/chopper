@@ -1,9 +1,12 @@
 """Application configuration loaded from environment variables / .env."""
 
+import logging
 from pathlib import Path
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+logger = logging.getLogger(__name__)
 
 
 class Settings(BaseSettings):
@@ -31,6 +34,11 @@ class Settings(BaseSettings):
     trust_proxy_headers: bool = Field(default=False)
     enable_docs: bool = Field(default=False)
 
+    # Telegram notifications (optional)
+    telegram_bot_token: str | None = Field(default=None)
+    telegram_chat_id: str | None = Field(default=None)
+    telegram_timeout_seconds: float = Field(default=5.0, gt=0)
+
     @field_validator("base_url")
     @classmethod
     def strip_trailing_slash(cls, value: str) -> str:
@@ -43,6 +51,29 @@ class Settings(BaseSettings):
         if not stripped:
             raise ValueError("AUTH_USERNAME must not be empty or whitespace.")
         return stripped
+
+    @field_validator("telegram_bot_token", "telegram_chat_id", mode="before")
+    @classmethod
+    def normalize_optional_str(cls, value: object) -> str | None:
+        if value is None:
+            return None
+        stripped = str(value).strip()
+        return stripped or None
+
+    @model_validator(mode="after")
+    def warn_partial_telegram_config(self) -> "Settings":
+        has_token = self.telegram_bot_token is not None
+        has_chat_id = self.telegram_chat_id is not None
+        if has_token != has_chat_id:
+            logger.warning(
+                "Partial Telegram configuration detected: both TELEGRAM_BOT_TOKEN "
+                "and TELEGRAM_CHAT_ID must be set to enable Telegram notifications."
+            )
+        return self
+
+    @property
+    def telegram_enabled(self) -> bool:
+        return bool(self.telegram_bot_token and self.telegram_chat_id)
 
     @property
     def storage_path(self) -> Path:

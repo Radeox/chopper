@@ -68,22 +68,28 @@ class SpecStorage:
             except OSError:
                 pass
 
-    def _load_active_metadata(
+    def _load_active_metadata_with_expired(
         self, spec_id: str, now: datetime | None = None
-    ) -> SpecMetadata | None:
+    ) -> tuple[SpecMetadata | None, int | None]:
         canonical_id = parse_valid_uuid(spec_id)
         if canonical_id is None:
-            return None
+            return None, None
 
         meta = self._read_metadata(canonical_id)
         md_path = self._md_path(canonical_id)
         if meta is None or not md_path.is_file():
-            return None
+            return None, None
 
         current_time = now or _utc_now()
         if current_time >= meta.expires_at:
             self.delete_files(canonical_id)
-            return None
+            return None, meta.telegram_message_id
+        return meta, None
+
+    def _load_active_metadata(
+        self, spec_id: str, now: datetime | None = None
+    ) -> SpecMetadata | None:
+        meta, _ = self._load_active_metadata_with_expired(spec_id, now=now)
         return meta
 
     def save_new(
@@ -103,17 +109,32 @@ class SpecStorage:
         self._write_metadata(meta)
         return meta
 
-    def update_existing(
+    def set_telegram_message_id(
+        self, spec_id: str, message_id: int | None
+    ) -> SpecMetadata | None:
+        canonical_id = parse_valid_uuid(spec_id)
+        if canonical_id is None:
+            return None
+        meta = self._read_metadata(canonical_id)
+        if meta is None:
+            return None
+        updated = meta.model_copy(update={"telegram_message_id": message_id})
+        self._write_metadata(updated)
+        return updated
+
+    def update_existing_with_previous(
         self,
         spec_id: str,
         filename: str | None,
         content: bytes,
         now: datetime | None = None,
-    ) -> SpecMetadata | None:
+    ) -> tuple[SpecMetadata | None, int | None]:
         current_time = now or _utc_now()
-        existing = self._load_active_metadata(spec_id, now=current_time)
+        existing, expired_message_id = self._load_active_metadata_with_expired(
+            spec_id, now=current_time
+        )
         if existing is None:
-            return None
+            return None, expired_message_id
 
         updated = SpecMetadata(
             id=existing.id,
@@ -121,39 +142,76 @@ class SpecStorage:
             created_at=existing.created_at,
             updated_at=current_time,
             expires_at=current_time + timedelta(seconds=self.ttl_seconds),
+            telegram_message_id=None,
         )
         self._md_path(existing.id).write_bytes(content)
         self._write_metadata(updated)
+        return updated, existing.telegram_message_id
+
+    def update_existing(
+        self,
+        spec_id: str,
+        filename: str | None,
+        content: bytes,
+        now: datetime | None = None,
+    ) -> SpecMetadata | None:
+        updated, _ = self.update_existing_with_previous(
+            spec_id=spec_id,
+            filename=filename,
+            content=content,
+            now=now,
+        )
         return updated
+
+    def get_raw_bytes_with_expired(
+        self, spec_id: str, now: datetime | None = None
+    ) -> tuple[tuple[SpecMetadata, bytes] | None, int | None]:
+        meta, expired_message_id = self._load_active_metadata_with_expired(spec_id, now=now)
+        if meta is None:
+            return None, expired_message_id
+        return (meta, self._md_path(meta.id).read_bytes()), None
 
     def get_raw_bytes(
         self, spec_id: str, now: datetime | None = None
     ) -> tuple[SpecMetadata, bytes] | None:
-        meta = self._load_active_metadata(spec_id, now=now)
-        if meta is None:
-            return None
-        return meta, self._md_path(meta.id).read_bytes()
+        result, _ = self.get_raw_bytes_with_expired(spec_id, now=now)
+        return result
+
+    def get_spec_with_expired(
+        self, spec_id: str, now: datetime | None = None
+    ) -> tuple[tuple[SpecMetadata, str] | None, int | None]:
+        result, expired_message_id = self.get_raw_bytes_with_expired(spec_id, now=now)
+        if result is None:
+            return None, expired_message_id
+        meta, raw_bytes = result
+        return (meta, raw_bytes.decode("utf-8")), None
 
     def get_spec(
         self, spec_id: str, now: datetime | None = None
     ) -> tuple[SpecMetadata, str] | None:
-        result = self.get_raw_bytes(spec_id, now=now)
-        if result is None:
-            return None
-        meta, raw_bytes = result
-        return meta, raw_bytes.decode("utf-8")
+        result, _ = self.get_spec_with_expired(spec_id, now=now)
+        return result
 
-    def purge_expired(self, now: datetime | None = None) -> int:
+    def purge_expired_with_message_ids(
+        self, now: datetime | None = None
+    ) -> tuple[int, list[int]]:
         if not self.storage_dir.exists():
-            return 0
+            return 0, []
         current_time = now or _utc_now()
         purged = 0
+        message_ids: list[int] = []
         for meta_path in list(self.storage_dir.glob("*.meta.json")):
             canonical_id = meta_path.name.removesuffix(".meta.json")
             if parse_valid_uuid(canonical_id) is None:
                 continue
             meta = self._read_metadata(canonical_id)
             if meta is None or current_time >= meta.expires_at:
+                if meta is not None and meta.telegram_message_id is not None:
+                    message_ids.append(meta.telegram_message_id)
                 self.delete_files(canonical_id)
                 purged += 1
+        return purged, message_ids
+
+    def purge_expired(self, now: datetime | None = None) -> int:
+        purged, _ = self.purge_expired_with_message_ids(now=now)
         return purged
