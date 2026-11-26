@@ -13,6 +13,7 @@ A lightweight, self-hosted Markdown sharing portal built with FastAPI. Designed 
 - **Hardened for Public Deployment**: Fail-closed required auth configuration, per-IP sliding-window login brute-force rate limiting, open-redirect protection, auth-before-404 checks, and OpenAPI docs (`/docs`, `/redoc`, `/openapi.json`) disabled by default.
 - **XSS-Safe Rendering**: HTML output is sanitized with `nh3`, `javascript:` links are stripped, and frontmatter values are auto-escaped.
 - **Ephemeral TTL Storage**: Zero-database filesystem storage with automatic background cleanup of expired files (default 7 days).
+- **Optional Telegram Notifications & Auto-Cleanup**: Sends an inline Telegram notification with the spec ID, title, and an `"Open Spec"` button on upload; replaces the previous message on `PUT` updates and automatically deletes messages when specs expire (via both periodic sweeps and lazy on-access expiration).
 
 ## Quick Start
 
@@ -115,6 +116,9 @@ Settings are loaded from environment variables or a `.env` file (see [`.env.exam
 | `LOGIN_RATE_LIMIT_WINDOW_SECONDS` | `60` | Sliding window duration in seconds for login rate limiting |
 | `TRUST_PROXY_HEADERS` | `false` | Set `true` only behind a trusted reverse proxy to read client IP from `X-Forwarded-For` |
 | `ENABLE_DOCS` | `false` | Expose `/docs`, `/redoc`, and `/openapi.json` when `true` (disabled by default) |
+| `TELEGRAM_BOT_TOKEN` | *(optional)* | Telegram Bot API token from `@BotFather` (both token and chat ID are required to enable notifications) |
+| `TELEGRAM_CHAT_ID` | *(optional)* | Target Telegram chat ID for upload notifications and automatic expiration cleanup |
+| `TELEGRAM_TIMEOUT_SECONDS` | `5.0` | HTTP timeout in seconds for best-effort Telegram Bot API calls |
 
 ## Development & Testing
 
