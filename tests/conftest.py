@@ -18,3 +18,6 @@ def default_auth_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("AGENT_API_KEY", TEST_AGENT_API_KEY)
     monkeypatch.setenv("SESSION_SECRET", TEST_SESSION_SECRET)
     monkeypatch.setenv("COOKIE_SECURE", "false")
+    monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
+    monkeypatch.delenv("TELEGRAM_CHAT_ID", raising=False)
+    monkeypatch.delenv("TELEGRAM_TIMEOUT_SECONDS", raising=False)
